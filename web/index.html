@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>事务冲突检测控制台 · txnconflict</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>事务冲突检测控制台</h1>
+    <div class="sub">冲突在服务端写入路径判定 · C 引擎 O(1) 哈希索引 · 冲突记录落 SQLite 事务表 · 提交日志进对象存储</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill"><span id="healthDot" class="dot"></span><span id="healthText">连接中…</span></span>
+  <span class="pill" id="corePill">core: txnengine</span>
+  <span class="pill" id="objPill">objstore: -</span>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深浅色">🌙 深色</button>
+</header>
+
+<main>
+  <!-- 指标卡 -->
+  <section class="cards" id="statsCards" aria-label="关键指标">
+    <div class="card accent-blue">
+      <div class="label">事务总数（事务表）</div>
+      <div class="value" id="statTxns">–</div>
+      <div class="hint" id="statTxnsHint">active/committed/conflict/aborted</div>
+    </div>
+    <div class="card">
+      <div class="label">写入记录</div>
+      <div class="value" id="statWrites">–</div>
+      <div class="hint">含同事务重复写</div>
+    </div>
+    <div class="card accent-critical">
+      <div class="label">真实跨事务冲突</div>
+      <div class="value" id="statConflicts">–</div>
+      <div class="hint">两个事务写同一键</div>
+    </div>
+    <div class="card accent-good">
+      <div class="label">同事务重复写（不计冲突）</div>
+      <div class="value" id="statSelf">–</div>
+      <div class="hint">R1：自己跟自己不算冲突</div>
+    </div>
+    <div class="card">
+      <div class="label">已登记键数</div>
+      <div class="value" id="statKeys">–</div>
+      <div class="hint">档位上限 20000</div>
+    </div>
+    <div class="card">
+      <div class="label">单次判定门限</div>
+      <div class="value">≤100<span style="font-size:15px">ns</span></div>
+      <div class="hint" id="statLatency">C 基准 p99 见 make bench</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+      <!-- 事务演练 -->
+      <section class="panel" id="writePanel">
+        <div class="panel-hd">
+          <h2>① 事务写入路径演练</h2>
+          <div class="spacer"></div>
+          <button class="btn btn-primary btn-sm" id="btnNewTxn" type="button">＋ 新建事务</button>
+        </div>
+        <div class="panel-bd">
+          <form class="row" id="writeForm" autocomplete="off">
+            <label class="field w120">事务 ID
+              <input id="txnIdInput" type="number" min="1" placeholder="自动分配">
+            </label>
+            <label class="field grow">键 key
+              <input id="keyInput" type="text" placeholder="例如 account:42" value="account:42">
+            </label>
+            <label class="field grow">值 value
+              <input id="valueInput" type="text" placeholder="可选" value="100">
+            </label>
+            <button class="btn btn-primary" id="btnWrite" type="submit">写入并判定</button>
+            <button class="btn btn-good" id="btnCommit" type="button">提交</button>
+            <button class="btn btn-danger-ghost" id="btnAbort" type="button">中止</button>
+          </form>
+          <div class="msg" id="actionMsg" role="status" aria-live="polite"></div>
+          <div class="chips" id="currentTxnChips"></div>
+        </div>
+      </section>
+
+      <!-- 压测复现 -->
+      <section class="panel" id="stressPanel">
+        <div class="panel-hd">
+          <h2>② 压测复现：三成自冲突误判已消除</h2>
+          <div class="spacer"></div>
+        </div>
+        <div class="panel-bd">
+          <form class="row" id="stressForm" autocomplete="off">
+            <label class="field w120">事务数 N
+              <input id="stressN" type="number" min="1" max="10000" value="1000">
+            </label>
+            <label class="field w120">随机种子
+              <input id="stressSeed" type="number" value="20261210">
+            </label>
+            <button class="btn btn-primary" id="stressBtn" type="submit">运行压测与预言机对账</button>
+            <span class="muted" style="font-size:12px">N 上限 10000；约 30% 事务含同键重复写，40% 写 64 个共享键之一</span>
+          </form>
+          <div id="stressResult">
+            <div class="empty" id="stressEmpty">尚未运行。结果将给出旧缺陷误判数、修复后自冲突数、与独立预言机的逐项对账。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 事务表 -->
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>③ 事务表（数据库 transactions，接口实时读取）</h2>
+          <div class="spacer"></div>
+          <select id="statusFilter" class="btn btn-ghost btn-sm" style="padding:5px 10px">
+            <option value="">全部状态</option>
+            <option value="active">active</option>
+            <option value="committed">committed</option>
+            <option value="conflict">conflict</option>
+            <option value="aborted">aborted</option>
+          </select>
+          <button class="btn btn-ghost btn-sm" id="btnRefresh" type="button">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="txnTable">
+            <thead>
+              <tr>
+                <th>ID</th><th>客户端 ID</th><th>状态</th><th>写</th><th>键</th>
+                <th>冲突对手 / 键</th><th>创建时间(UTC)</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="txnTableBody">
+              <tr><td colspan="8" class="empty">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 冲突记录表 -->
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>④ 冲突记录（数据库 conflicts，写入路径落库）</h2>
+        </div>
+        <div class="table-wrap" style="max-height:340px">
+          <table class="data" id="conflictTable">
+            <thead>
+              <tr><th>ID</th><th>冲突事务(后来者)</th><th>对手</th><th>键</th><th>阶段</th><th>时间(UTC)</th></tr>
+            </thead>
+            <tbody id="conflictBody">
+              <tr><td colspan="6" class="empty">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 提交日志对象存储 -->
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>⑤ 提交日志（对象存储桶 txn-commit-logs）</h2>
+        </div>
+        <div class="table-wrap" style="max-height:340px">
+          <table class="data" id="logTable">
+            <thead>
+              <tr><th>事务</th><th>对象 URI</th><th>sha256 前 12</th><th>字节</th><th>时间(UTC)</th><th>回读</th></tr>
+            </thead>
+            <tbody id="logBody">
+              <tr><td colspan="6" class="empty">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右侧详情 -->
+    <aside class="col">
+      <section class="panel">
+        <div class="panel-hd"><h2>事务详情</h2></div>
+        <div class="panel-bd" id="detailPanel">
+          <div class="empty">点击左侧事务行查看写入、冲突与提交日志。</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-hd"><h2>判据对照</h2></div>
+        <div class="panel-bd" style="font-size:12.5px">
+          <dl class="kv">
+            <dt>R1</dt><dd><span class="badge committed">✓ 不计冲突</span> 同一事务多次写同一键</dd>
+            <dt>R2</dt><dd><span class="badge conflict">✕ 冲突</span> 两个事务写同一键</dd>
+            <dt>R3</dt><dd><span class="badge committed">✓ 无冲突</span> 两个事务写不同键</dd>
+            <dt>R4</dt><dd><span class="badge conflict">✕ 判出</span> 已提交事务与新事务同键</dd>
+            <dt>延迟</dt><dd>单次判定 p99 ≤ 100 ns（C/ -O2 基准门禁）</dd>
+            <dt>规模</dt><dd>1 万事务 / 2 万键逐档全扫 + 万事务预言机对账</dd>
+          </dl>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  mini-buglab9 · txnconflict 修复交付 · 验收入口 <code class="mono">bash scripts/verify.sh</code>
+  （C 验收 + 密档 + 100ns 基准 + Python 集成 + 演示）
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

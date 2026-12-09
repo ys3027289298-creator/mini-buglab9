@@ -1,3 +1,6 @@
 build/
 *.o
 *.d
+run-data/
+__pycache__/
+*.pyc
