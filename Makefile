@@ -5,6 +5,8 @@ ifeq ($(MODE),asan)
 SAN := -fsanitize=address,undefined -fno-omit-frame-pointer
 else ifeq ($(MODE),tsan)
 SAN := -fsanitize=thread
+else ifeq ($(MODE),opt)
+SAN := -O2 -DNDEBUG
 else
 SAN :=
 endif
