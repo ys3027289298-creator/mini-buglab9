@@ -1,0 +1,5 @@
+dpath: seeded paths=2589
+dpath: resolve /srv/f/f000123.html -> r=0 ino=135
+dpath: cache lookups=8 hits=3 size=3
+dpath: cap16 sweep miss=370 hit=0 evict=354 size=16
+test_dpath OK

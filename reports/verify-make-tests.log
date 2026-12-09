@@ -1,0 +1,5 @@
+make: Entering directory '/home/ys/feedback/uidreczz28jTGjGm2AF'
+make: 'build/asan/test_dcache_lru' is up to date.
+make: 'build/asan/test_dcache' is up to date.
+make: 'build/asan/test_dpath' is up to date.
+make: Leaving directory '/home/ys/feedback/uidreczz28jTGjGm2AF'

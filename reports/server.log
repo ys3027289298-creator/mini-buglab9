@@ -1,0 +1,7 @@
+[server] database backend=sqlite path=/home/ys/feedback/uidreczz28jTGjGm2AF/reports/verify-dcache.db
+[server] warm-restored 2048 rows from dcache_entry
+[server] dcache dashboard on http://127.0.0.1:45609/ (cap=2048, tree_paths=2589)
+[http] 127.0.0.1 "GET /api/health HTTP/1.1" 200 -
+[http] 127.0.0.1 "GET /api/dcache/entries?limit=500 HTTP/1.1" 200 -
+[server] signal 15, shutting down ...
+[server] final flush: 2048 rows

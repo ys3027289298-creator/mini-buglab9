@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>目录项缓存监控 · dcache LRU</title>
+<style>
+  :root { color-scheme: light; }
+  .viz-root {
+    --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f3f3ef;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+    --hairline: #e1e0d9; --baseline: #c3c2b7; --ring: rgba(11,11,11,.10);
+    --bar-track: #e9e8e1; --bar-fill: #2a78d6; --bar-fill-strong: #1c5cab;
+    --good: #006300; --good-bg: #e6f4e6; --critical: #d03b3b; --critical-bg: #fdeaea;
+    --accent: #2a78d6; --accent-ink: #ffffff;
+    --shadow: 0 1px 2px rgba(11,11,11,.05), 0 4px 16px rgba(11,11,11,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .viz-root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232321;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+      --hairline: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
+      --bar-track: #2c2c2a; --bar-fill: #3987e5; --bar-fill-strong: #5598e7;
+      --good: #0ca30c; --good-bg: #16301a; --critical: #e66767; --critical-bg: #3a1d1d;
+      --accent: #3987e5; --accent-ink: #0b0b0b;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 22px rgba(0,0,0,.35);
+    }
+  }
+  .viz-root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232321;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --hairline: #2c2c2a; --baseline: #383835; --ring: rgba(255,255,255,.10);
+    --bar-track: #2c2c2a; --bar-fill: #3987e5; --bar-fill-strong: #5598e7;
+    --good: #0ca30c; --good-bg: #16301a; --critical: #e66767; --critical-bg: #3a1d1d;
+    --accent: #3987e5; --accent-ink: #0b0b0b;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 22px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.5; }
+  .viz-root { background: var(--page); min-height: 100vh; color: var(--text-primary); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .2px; }
+  .sub { color: var(--text-secondary); font-size: 13px; }
+  .sub code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    background: var(--surface-2); border: 1px solid var(--hairline); border-radius: 5px; padding: 1px 6px; }
+  .theme-btn { border: 1px solid var(--hairline); background: var(--surface); color: var(--text-primary);
+    border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+  .theme-btn:hover { border-color: var(--baseline); }
+
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 22px 0 16px; }
+  @media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+  .tile { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px;
+    padding: 14px 16px; box-shadow: var(--shadow); }
+  .tile .label { color: var(--text-secondary); font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tile .value { font-size: 28px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .value small { font-size: 14px; font-weight: 500; color: var(--text-muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
+    border-radius: 999px; padding: 1px 8px; margin-left: 2px; vertical-align: middle; white-space: nowrap; }
+  .badge.good { color: var(--good); background: var(--good-bg); }
+  .badge.bad { color: var(--critical); background: var(--critical-bg); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+  .panel { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px;
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px; }
+  .panel-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--hairline); }
+  .panel-head h2 { font-size: 15px; margin: 0; }
+  .panel-head .spacer { flex: 1; }
+  .btn { border: 1px solid var(--hairline); background: var(--surface); color: var(--text-primary);
+    border-radius: 8px; padding: 7px 13px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--baseline); background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; cursor: pointer; }
+  input[type="search"], input[type="text"] {
+    border: 1px solid var(--hairline); background: var(--page); color: var(--text-primary);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; min-width: 180px;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(42,120,214,.15); }
+
+  .lookup-row { display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--hairline);
+    flex-wrap: wrap; align-items: center; background: var(--surface-2); }
+  .lookup-row input { flex: 1; min-width: 240px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .lookup-result { font-size: 12.5px; color: var(--text-secondary); width: 100%; min-height: 18px; }
+  .lookup-result b { color: var(--text-primary); }
+  .lookup-result .hit { color: var(--good); font-weight: 650; }
+  .lookup-result .miss { color: var(--critical); font-weight: 650; }
+
+  .table-wrap { max-height: 560px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { position: sticky; top: 0; background: var(--surface-2); color: var(--text-secondary);
+    text-align: left; font-weight: 600; font-size: 12px; letter-spacing: .3px; padding: 9px 12px;
+    border-bottom: 1px solid var(--hairline); cursor: pointer; user-select: none; white-space: nowrap; z-index: 1; }
+  thead th .arrow { color: var(--accent); }
+  tbody td { padding: 7px 12px; border-bottom: 1px solid var(--hairline); vertical-align: middle; }
+  tbody tr:hover { background: var(--surface-2); }
+  td.rank { color: var(--text-muted); font-variant-numeric: tabular-nums; width: 52px; }
+  td.key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+    word-break: break-all; }
+  td.ino { color: var(--text-secondary); font-variant-numeric: tabular-nums; width: 90px; }
+  td.hits { text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; width: 96px; }
+  td.bar-cell { width: 34%; min-width: 160px; }
+  .bar-track { height: 14px; background: var(--bar-track); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--bar-fill); border-radius: 4px; min-width: 2px;
+    transition: width .35s ease; }
+  tbody tr.is-hot .bar-fill { background: var(--bar-fill-strong); }
+  .empty { padding: 36px 16px; text-align: center; color: var(--text-muted); }
+  .foot-meta { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 16px; color: var(--text-muted);
+    font-size: 12px; border-top: 1px solid var(--hairline); }
+  .toast { position: fixed; right: 20px; bottom: 20px; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--hairline); border-left: 4px solid var(--accent); border-radius: 10px;
+    box-shadow: var(--shadow); padding: 12px 16px; font-size: 13px; opacity: 0; transform: translateY(8px);
+    transition: opacity .25s, transform .25s; pointer-events: none; z-index: 50; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-left-color: var(--critical); }
+  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--baseline);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="viz-root" id="vizRoot">
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <h1>目录项缓存监控 <span style="font-weight:400;color:var(--text-muted);font-size:15px">dentry cache · LRU</span></h1>
+        <div class="sub">
+          服务端文件路径解析使用的 LRU 目录项缓存（C 内核 <code>libdcache.so</code>）·
+          缓存表落数据库 <code>dcache_entry</code> · 接口实时返回每条命中次数
+        </div>
+      </div>
+      <button class="theme-btn" id="themeBtn" type="button">🌓 主题</button>
+    </header>
+
+    <section class="tiles" aria-label="缓存指标">
+      <div class="tile">
+        <div class="label">容量 capacity</div>
+        <div class="value" id="tCap">–</div>
+      </div>
+      <div class="tile">
+        <div class="label">当前条数 size</div>
+        <div class="value"><span id="tSize">–</span><small id="tSizeCap"></small></div>
+      </div>
+      <div class="tile">
+        <div class="label">命中率 hit rate
+          <span class="badge good" id="hrBadge"><span class="dot"></span><span id="hrBadgeTxt">≥85% 达标</span></span>
+        </div>
+        <div class="value" id="tHr">–</div>
+      </div>
+      <div class="tile">
+        <div class="label">累计命中 hits</div>
+        <div class="value" id="tHits">–</div>
+      </div>
+      <div class="tile">
+        <div class="label">LRU 淘汰 evictions</div>
+        <div class="value" id="tEvict">–</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>每条目录项的命中次数</h2>
+        <span style="color:var(--text-muted);font-size:12px" id="rowCount"></span>
+        <span class="spacer"></span>
+        <label class="chk"><input type="checkbox" id="autoRefresh" checked> 2s 自动刷新</label>
+        <input type="search" id="filter" placeholder="筛选路径 / 键…" aria-label="筛选条目">
+        <button class="btn" id="refreshBtn" type="button">刷新</button>
+      </div>
+      <div class="lookup-row">
+        <input type="text" id="lookupPath" placeholder="输入服务端绝对路径测试解析，例如 /srv/f/f000000.html 或 /srv/www/index.html">
+        <button class="btn primary" id="lookupBtn" type="button">解析 / 查询</button>
+        <button class="btn" data-hot="/srv/f/f000000.html" type="button">f000000</button>
+        <button class="btn" data-hot="/srv/f/f000001.html" type="button">f000001</button>
+        <button class="btn" data-hot="/srv/www/index.html" type="button">index.html</button>
+        <div class="lookup-result" id="lookupResult">可对任意路径发起解析：命中会累加该条目的命中次数并把它移到最近使用端。</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="rank"># <span class="arrow" id="arr-rank"></span></th>
+              <th data-sort="name">目录项键（服务端文件路径）<span class="arrow" id="arr-name"></span></th>
+              <th data-sort="ino">inode<span class="arrow" id="arr-ino"></span></th>
+              <th data-sort="hits" style="text-align:right">命中次数<span class="arrow" id="arr-hits"></span></th>
+              <th>命中强度（相对最大值）</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            <tr><td colspan="5" class="empty">加载中…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="foot-meta">
+        <span id="metaDb">数据库：–</span>
+        <span id="metaFlush">最近落库：–</span>
+        <span id="metaUp">运行时长：–</span>
+        <span style="margin-left:auto">顺序：MRU（最近使用）→ LRU（最久未用）；点击表头排序</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>压测流量</h2>
+        <span style="color:var(--text-muted);font-size:12px">70% 热路径 + 20% 全树路径 + 10% 新流式键，驱动 LRU 淘汰与命中计数</span>
+        <span class="spacer"></span>
+        <button class="btn" id="traffic20k" type="button">跑 2 万次</button>
+        <button class="btn primary" id="traffic200k" type="button">连续 20 万次</button>
+        <button class="btn" id="resetBtn" type="button">清空缓存/表</button>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var state = { entries: [], sortKey: "rank", sortDir: 1, filter: "", timer: null, busy: false };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fmt(n) { return Number(n || 0).toLocaleString("zh-CN"); }
+  function pct(x) { return (x * 100).toFixed(1) + "%"; }
+
+  function toast(msg, isErr) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(t._h);
+    t._h = setTimeout(function () { t.className = "toast"; }, 4200);
+  }
+
+  function themeInit() {
+    var root = $("vizRoot");
+    var saved = null;
+    try { saved = localStorage.getItem("dcache-theme"); } catch (e) {}
+    var param = null;
+    try { param = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+    var initial = param || saved;
+    if (initial === "light" || initial === "dark") root.setAttribute("data-theme", initial);
+    $("themeBtn").addEventListener("click", function () {
+      var cur = root.getAttribute("data-theme");
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var next = cur ? (cur === "dark" ? "light" : "dark") : (dark ? "light" : "dark");
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("dcache-theme", next); } catch (e) {}
+    });
+  }
+
+  function renderStats(s) {
+    $("tCap").textContent = fmt(s.capacity);
+    $("tSize").textContent = fmt(s.size);
+    $("tSizeCap").textContent = " / " + fmt(s.capacity);
+    $("tHr").textContent = pct(s.hit_rate);
+    $("tHits").textContent = fmt(s.hits);
+    $("tEvict").textContent = fmt(s.evictions);
+    var badge = $("hrBadge"), txt = $("hrBadgeTxt");
+    if (s.hit_rate >= 0.85) { badge.className = "badge good"; txt.textContent = "≥85% 达标"; }
+    else { badge.className = "badge bad"; txt.textContent = "低于 85%"; }
+    $("metaDb").textContent = "数据库：" + (s.db_backend === "postgres" ? "PostgreSQL" : "SQLite") +
+      " · 目录缓存表 dcache_entry · " + fmt(s.db_rows) + " 行 · 服务端路径 " + fmt(s.tree_paths) + " 条";
+    $("metaUp").textContent = "运行时长：" + Math.round(s.uptime_s) + "s";
+  }
+
+  function renderTable() {
+    var rows = state.entries.slice();
+    var f = state.filter.trim().toLowerCase();
+    if (f) rows = rows.filter(function (e) { return e.name.toLowerCase().indexOf(f) !== -1; });
+    var key = state.sortKey, dir = state.sortDir;
+    rows.sort(function (a, b) {
+      var va = a[key], vb = b[key];
+      if (typeof va === "string") { return va < vb ? -dir : (va > vb ? dir : 0); }
+      return (va - vb) * dir;
+    });
+    var maxHits = 1;
+    state.entries.forEach(function (e) { if (e.hits > maxHits) maxHits = e.hits; });
+    var tb = $("tbody");
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="5" class="empty">没有匹配的缓存项（可先跑压测流量或解析路径）</td></tr>';
+    } else {
+      var html = rows.map(function (e) {
+        var w = Math.max(2, Math.round(e.hits / maxHits * 100));
+        var hot = e.hits >= Math.max(10, maxHits * 0.25) ? " is-hot" : "";
+        return '<tr class="' + hot.trim() + '">' +
+          '<td class="rank">' + e.rank + "</td>" +
+          '<td class="key" title="' + escapeHtml(e.name) + '">' + escapeHtml(e.name) + "</td>" +
+          '<td class="ino">' + fmt(e.ino) + "</td>" +
+          '<td class="hits">' + fmt(e.hits) + "</td>" +
+          '<td class="bar-cell"><div class="bar-track" title="命中 ' + fmt(e.hits) + ' 次">' +
+            '<div class="bar-fill" style="width:' + w + '%"></div></div></td>' +
+        "</tr>";
+      }).join("");
+      tb.innerHTML = html;
+    }
+    $("rowCount").textContent = "显示 " + rows.length + " / " + state.entries.length + " 条（快照上限 500）";
+    ["rank", "name", "ino", "hits"].forEach(function (k) {
+      var el = $("arr-" + k);
+      el.textContent = (state.sortKey === k) ? (state.sortDir === 1 ? "▲" : "▼") : "";
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function api(path, opts) {
+    return fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts))
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
+  }
+
+  function refresh() {
+    return Promise.all([api("/api/dcache/stats"), api("/api/dcache/entries?limit=500")])
+      .then(function (rs) {
+        renderStats(rs[0]);
+        state.entries = rs[1].entries || [];
+        renderTable();
+        $("metaFlush").textContent = "最近落库：" + new Date().toLocaleTimeString("zh-CN");
+      })
+      .catch(function (e) { /* 自动刷新静默；手动刷新由调用方提示 */ });
+  }
+
+  function setBusy(btn, on, text) {
+    if (!btn) return;
+    if (on) {
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      btn.disabled = true;
+      if (text) btn.textContent = text;
+    } else {
+      btn.disabled = false;
+      if (btn.dataset.label) btn.textContent = btn.dataset.label;
+    }
+  }
+
+  function runTraffic(ops, btn) {
+    if (state.busy) return;
+    state.busy = true; setBusy(btn, true, "运行中…");
+    toast("开始运行 " + fmt(ops) + " 次混合流量…");
+    api("/api/dcache/traffic", { method: "POST", body: JSON.stringify({ ops: ops, mode: "mixed" }) })
+      .then(function (r) {
+        toast("压测完成：" + fmt(r.ops) + " 次，查询 " + fmt(r.lookup_delta) +
+          " 次，区间命中率 " + pct(r.hit_rate_delta) + "；缓存命中率 " + pct(r.stats.hit_rate) +
+          "，淘汰 " + fmt(r.stats.evictions) + " 条");
+        return refresh();
+      })
+      .catch(function (e) { toast("压测失败：" + e.message, true); })
+      .finally(function () { state.busy = false; setBusy(btn, false); });
+  }
+
+  function doLookup(path) {
+    var out = $("lookupResult");
+    out.innerHTML = '<span class="spin"></span> 解析中…';
+    api("/api/dcache/resolve", { method: "POST", body: JSON.stringify({ path: path }) })
+      .then(function (r) {
+        var cls = r.rc === 0 || r.rc === 1 ? (r.rc === 1 ? "hit" : "") : "miss";
+        var label = r.result === "cache_hit" ? "缓存命中（该条命中次数 +1，已移到 MRU）"
+          : r.result === "resolved_and_cached" ? "未命中，已沿目录树解析并写入缓存"
+          : "路径不存在（ENOENT）";
+        out.innerHTML = "路径 <b>" + escapeHtml(r.path) + "</b> → inode <b>" + fmt(r.ino) +
+          "</b>：<span class='" + cls + "'>" + escapeHtml(label) + "</span>";
+        refresh();
+      })
+      .catch(function (e) { out.textContent = "查询失败：" + e.message; });
+  }
+
+  themeInit();
+  $("refreshBtn").addEventListener("click", function () { refresh().then(function () { toast("已刷新"); }); });
+  $("filter").addEventListener("input", function (e) { state.filter = e.target.value; renderTable(); });
+  document.querySelectorAll("thead th[data-sort]").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var k = th.dataset.sort;
+      if (state.sortKey === k) state.sortDir = -state.sortDir; else { state.sortKey = k; state.sortDir = k === "hits" || k === "ino" ? -1 : 1; }
+      renderTable();
+    });
+  });
+  $("autoRefresh").addEventListener("change", function (e) {
+    if (e.target.checked) { state.timer = setInterval(refresh, 2000); }
+    else { clearInterval(state.timer); state.timer = null; }
+  });
+  $("traffic20k").addEventListener("click", function () { runTraffic(20000, this); });
+  $("traffic200k").addEventListener("click", function () { runTraffic(200000, this); });
+  $("resetBtn").addEventListener("click", function () {
+    if (!confirm("确定清空 C 缓存与数据库 dcache_entry 表？")) return;
+    api("/api/dcache/reset", { method: "POST", body: "{}" })
+      .then(function () { toast("缓存与目录缓存表已清空"); return refresh(); })
+      .catch(function (e) { toast("重置失败：" + e.message, true); });
+  });
+  $("lookupBtn").addEventListener("click", function () {
+    var p = $("lookupPath").value.trim();
+    if (p) doLookup(p);
+  });
+  $("lookupPath").addEventListener("keydown", function (e) { if (e.key === "Enter") { var p = e.target.value.trim(); if (p) doLookup(p); } });
+  document.querySelectorAll("[data-hot]").forEach(function (b) {
+    b.addEventListener("click", function () { $("lookupPath").value = b.dataset.hot; doLookup(b.dataset.hot); });
+  });
+
+  refresh();
+  state.timer = setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>

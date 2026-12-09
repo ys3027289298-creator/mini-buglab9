@@ -1,0 +1,23 @@
+BENCH_BEGIN cc=13.3.0 march=x86-64-v3 rounds=9 long_ops=3000000 batch=50000x300
+BENCH latency=lookup cap=16 long_min_ns=9.921 long_median_ns=11.592 long_mean_ns=13.319 batch_min_ns=6.928 batch_median_ns=10.460 sink=22500000
+BENCH latency=add_existing cap=16 long_min_ns=10.464 long_median_ns=11.353 long_mean_ns=11.325 batch_min_ns=7.061 batch_median_ns=10.252 sink=0
+BENCH latency=add_evict_lru cap=16 long_min_ns=16.357 long_median_ns=18.560 long_mean_ns=18.377 batch_min_ns=11.742 batch_median_ns=15.506 sink=3000000
+BENCH latency=lookup cap=256 long_min_ns=11.845 long_median_ns=17.504 long_mean_ns=17.445 batch_min_ns=9.085 batch_median_ns=11.370 sink=382493856
+BENCH latency=add_existing cap=256 long_min_ns=11.318 long_median_ns=12.462 long_mean_ns=12.873 batch_min_ns=7.777 batch_median_ns=10.784 sink=0
+BENCH latency=add_evict_lru cap=256 long_min_ns=14.510 long_median_ns=15.878 long_mean_ns=17.239 batch_min_ns=9.545 batch_median_ns=15.552 sink=3000000
+BENCH_TIER cap=16      ops=100000 hot=4 hit_rate=0.9068 evictions=18377
+BENCH_TIER cap=32      ops=100000 hot=8 hit_rate=0.9060 evictions=18376
+BENCH_TIER cap=64      ops=100000 hot=16 hit_rate=0.9042 evictions=18651
+BENCH_TIER cap=128     ops=100000 hot=32 hit_rate=0.9059 evictions=18440
+BENCH_TIER cap=256     ops=100000 hot=64 hit_rate=0.9075 evictions=18324
+BENCH_TIER cap=512     ops=100000 hot=64 hit_rate=0.9071 evictions=18451
+BENCH_TIER cap=1024    ops=100000 hot=64 hit_rate=0.9074 evictions=18348
+BENCH_TIER cap=4096    ops=100000 hot=64 hit_rate=0.9150 evictions=17571
+BENCH_TIER cap=16384   ops=100000 hot=64 hit_rate=0.9376 evictions=15680
+BENCH_TIER cap=65536   ops=100000 hot=64 hit_rate=0.9830 evictions=11550
+BENCH_TIER cap=262144  ops=100000 hot=64 hit_rate=0.9958 evictions=10396
+BENCH_TIER cap=1000000 ops=100000 hot=64 hit_rate=0.9989 evictions=10145
+BENCH_STREAM200K cap=1000000 add_ns=166.058 size=200000 evictions=0
+BENCH_STREAM200K cap=4096    add_ns=74.236 size=4096 evictions=195904
+BENCH_BUDGET criterion lookup<=25ns add<=20ns (gate on cap=16 batch/long medians)
+BENCH_END

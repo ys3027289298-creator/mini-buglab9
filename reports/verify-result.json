@@ -1,0 +1,291 @@
+{
+  "overall": true,
+  "passed": 23,
+  "total": 23,
+  "checks": [
+    {
+      "id": "C1 精确 LRU/缺陷回归/十二档/20万流",
+      "name": "C 测试 test_dcache_lru",
+      "ok": true,
+      "detail": "rc=0, marker=found"
+    },
+    {
+      "id": "C2 原始冒烟用例",
+      "name": "C 测试 test_dcache",
+      "ok": true,
+      "detail": "rc=0, marker=found"
+    },
+    {
+      "id": "C3 服务端路径解析层",
+      "name": "C 测试 test_dpath",
+      "ok": true,
+      "detail": "rc=0, marker=found"
+    },
+    {
+      "id": "C7",
+      "name": "容量 16..1,000,000 十二档压测命中率全部 >= 0.85",
+      "ok": true,
+      "detail": "16:0.907 / 32:0.905 / 64:0.905 / 128:0.905 / 256:0.906 / 512:0.906 / 1024:0.905 / 4096:0.911 / 16384:0.922 / 65536:0.966 / 262144:0.992 / 1000000:0.998"
+    },
+    {
+      "id": "P5",
+      "name": "查询单次 <= 25 ns（cap=16，9 轮 300 万次中位）",
+      "ok": true,
+      "detail": "long_median=11.59ns batch_min=6.93ns"
+    },
+    {
+      "id": "P6",
+      "name": "加入单次 <= 20 ns（cap=16，含满表 LRU 淘汰路径）",
+      "ok": true,
+      "detail": "add_evict median=18.56ns batch_min=11.74ns；add_existing median=11.35ns"
+    },
+    {
+      "id": "P3",
+      "name": "基准各容量档命中率 >= 0.85",
+      "ok": true,
+      "detail": "16:0.907 / 32:0.906 / 64:0.904 / 128:0.906 / 256:0.907 / 512:0.907 / 1024:0.907 / 4096:0.915 / 16384:0.938 / 65536:0.983 / 262144:0.996 / 1000000:0.999"
+    },
+    {
+      "id": "P8b",
+      "name": "连续 20 万加入规模基准已运行（cap=1M 不淘汰 / cap=4096 稳态淘汰）",
+      "ok": true,
+      "detail": "cap1M 166.1ns/add(含缺页)；cap4096 74.2ns/add"
+    },
+    {
+      "id": "B0",
+      "name": "基线复现原始缺陷：满后固定覆盖最后一格导致新键丢失",
+      "ok": true,
+      "detail": "原始版 f16..f19 可见 1/4；20 万流后最后 16 条仅剩 1/16；cap16 同负载命中率 0.9844（修复版同档 0.907）"
+    },
+    {
+      "id": "E1",
+      "name": "服务启动并通过 /api/health",
+      "ok": true,
+      "detail": "port=45545 backend=sqlite rows=2048 tree_paths=2589"
+    },
+    {
+      "id": "E2",
+      "name": "前端看板由服务端提供且包含命中次数表格",
+      "ok": true,
+      "detail": "html_bytes=20651"
+    },
+    {
+      "id": "E3",
+      "name": "统计接口返回容量/条数/命中率/淘汰",
+      "ok": true,
+      "detail": "cap=2048 size=2048 hit_rate=0.8613 evict=2427"
+    },
+    {
+      "id": "E4",
+      "name": "GET /api/dcache/entries 按接口返回每条命中次数",
+      "ok": true,
+      "detail": "rows=500 max_hits=249"
+    },
+    {
+      "id": "E5",
+      "name": "API 新加条目立即查得到（判据 4 服务端闭环）",
+      "ok": true,
+      "detail": "add={'name': '/api/check/1796835470', 'ino': 999001, 'inserted': True} lookup={'name': '/api/check/1796835470', 'hit': True, 'ino': 999001}"
+    },
+    {
+      "id": "E6",
+      "name": "目录项缓存用于服务端文件路径解析（dpath）",
+      "ok": true,
+      "detail": "resolve={'path': '/srv/f/f000007.html', 'result': 'cache_hit', 'rc': 1, 'ino': 19}"
+    },
+    {
+      "id": "E7",
+      "name": "服务端 5000 次混合流量区间命中率 >= 0.85",
+      "ok": true,
+      "detail": "delta_lookups=4500 delta_hit_rate=0.8833 cumulative=0.8657"
+    },
+    {
+      "id": "E8",
+      "name": "缓存表落数据库 dcache_entry（SQLite）且行数与缓存镜像一致",
+      "ok": true,
+      "detail": "table=True db_rows=2048 cache_size=2048 flushed=2048"
+    },
+    {
+      "id": "E9",
+      "name": "数据库表保存每条命中次数（热路径 >0）且含 API 新键",
+      "ok": true,
+      "detail": "f000000.hit_count=251; uniq_row=(999001, 1)"
+    },
+    {
+      "id": "E10",
+      "name": "GET /api/dcache/db/rows 可读取数据库目录缓存表",
+      "ok": true,
+      "detail": "db_rows_api=1000"
+    },
+    {
+      "id": "E11",
+      "name": "服务收到 SIGTERM 后优雅退出并执行最终落库",
+      "ok": true,
+      "detail": "exit=0（-15=SIGTERM 正常终止）"
+    },
+    {
+      "id": "E11b",
+      "name": "服务日志包含最终落库记录",
+      "ok": true,
+      "detail": "[server] final flush: 2048 rows"
+    },
+    {
+      "id": "E12",
+      "name": "重启后从 dcache_entry 暖启动恢复条目与历史命中次数",
+      "ok": true,
+      "detail": "warm-restored=2048 行；API 返回 500 条；f000000.hits=251"
+    },
+    {
+      "id": "E13",
+      "name": "第二次服务实例优雅退出",
+      "ok": true,
+      "detail": "exit=0"
+    }
+  ],
+  "measurements": {
+    "c_tier_rates_200k": {
+      "16": 0.9067,
+      "32": 0.9054,
+      "64": 0.9048,
+      "128": 0.9052,
+      "256": 0.906,
+      "512": 0.9063,
+      "1024": 0.9055,
+      "4096": 0.9106,
+      "16384": 0.9216,
+      "65536": 0.9656,
+      "262144": 0.9917,
+      "1000000": 0.9979
+    },
+    "latency_ns": {
+      "lookup@cap16": {
+        "long_min": 9.921,
+        "long_median": 11.592,
+        "long_mean": 13.319,
+        "batch_min": 6.928,
+        "batch_median": 10.46
+      },
+      "add_existing@cap16": {
+        "long_min": 10.464,
+        "long_median": 11.353,
+        "long_mean": 11.325,
+        "batch_min": 7.061,
+        "batch_median": 10.252
+      },
+      "add_evict_lru@cap16": {
+        "long_min": 16.357,
+        "long_median": 18.56,
+        "long_mean": 18.377,
+        "batch_min": 11.742,
+        "batch_median": 15.506
+      },
+      "lookup@cap256": {
+        "long_min": 11.845,
+        "long_median": 17.504,
+        "long_mean": 17.445,
+        "batch_min": 9.085,
+        "batch_median": 11.37
+      },
+      "add_existing@cap256": {
+        "long_min": 11.318,
+        "long_median": 12.462,
+        "long_mean": 12.873,
+        "batch_min": 7.777,
+        "batch_median": 10.784
+      },
+      "add_evict_lru@cap256": {
+        "long_min": 14.51,
+        "long_median": 15.878,
+        "long_mean": 17.239,
+        "batch_min": 9.545,
+        "batch_median": 15.552
+      }
+    },
+    "bench_tier_rates_100k": {
+      "16": 0.9068,
+      "32": 0.906,
+      "64": 0.9042,
+      "128": 0.9059,
+      "256": 0.9075,
+      "512": 0.9071,
+      "1024": 0.9074,
+      "4096": 0.915,
+      "16384": 0.9376,
+      "65536": 0.983,
+      "262144": 0.9958,
+      "1000000": 0.9989
+    },
+    "stream200k_add_ns": {
+      "1000000": 166.058,
+      "4096": 74.236
+    },
+    "baseline": [
+      "BASELINE_SCENARIO hot_f0_f3_alive=4/4 middle_f8_f14_alive=7/7 f15_alive=0 untouched_f4_f7_alive=4/4 new_f16_f19_visible=1/4",
+      "BASELINE_STRESS cap=16 ops=200000 lookups=180391 hits=177582 hit_rate=0.9844",
+      "BASELINE_STREAM200K cap=16 last16_present=1/16 first_key_i0_present=1"
+    ],
+    "server_top_entries": [
+      {
+        "rank": 0,
+        "name": "/srv/f/f000053.html",
+        "ino": 65,
+        "hits": 238
+      },
+      {
+        "rank": 1,
+        "name": "/srv/f/f000032.html",
+        "ino": 44,
+        "hits": 200
+      },
+      {
+        "rank": 2,
+        "name": "/srv/f/f000010.html",
+        "ino": 22,
+        "hits": 211
+      },
+      {
+        "rank": 3,
+        "name": "/srv/f/f000035.html",
+        "ino": 47,
+        "hits": 231
+      },
+      {
+        "rank": 4,
+        "name": "/srv/f/f000054.html",
+        "ino": 66,
+        "hits": 226
+      },
+      {
+        "rank": 5,
+        "name": "/data/logs/app-018.log",
+        "ino": 2032,
+        "hits": 0
+      },
+      {
+        "rank": 6,
+        "name": "/srv/f/f000011.html",
+        "ino": 23,
+        "hits": 208
+      },
+      {
+        "rank": 7,
+        "name": "/srv/f/f000029.html",
+        "ino": 41,
+        "hits": 216
+      },
+      {
+        "rank": 8,
+        "name": "/srv/f/f000057.html",
+        "ino": 69,
+        "hits": 204
+      },
+      {
+        "rank": 9,
+        "name": "/srv/f/f000007.html",
+        "ino": 19,
+        "hits": 203
+      }
+    ],
+    "server_log_tail": "[server] database backend=sqlite path=/home/ys/feedback/uidreczz28jTGjGm2AF/reports/verify-dcache.db\n[server] warm-restored 0 rows from dcache_entry\n[server] warmup traffic: ops=20000 delta_hit_rate=0.8613 size=2048 evictions=2427\n[server] dcache dashboard on http://127.0.0.1:45545/ (cap=2048, tree_paths=2589)\n[http] 127.0.0.1 \"GET /api/health HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"GET / HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"GET /api/dcache/stats HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"GET /api/dcache/entries?limit=500 HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"POST /api/dcache/add HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"POST /api/dcache/lookup HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"POST /api/dcache/resolve HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"POST /api/dcache/traffic HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"POST /api/dcache/flush HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"GET /api/dcache/stats HTTP/1.1\" 200 -\n[http] 127.0.0.1 \"GET /api/dcache/db/rows?limit=20 HTTP/1.1\" 200 -\n[server] signal 15, shutting down ...\n[server] final flush: 2048 rows\n"
+  }
+}

@@ -1,0 +1,43 @@
+T1 exact LRU victim order (cap=4)
+T2 bug-report regression: oldest-but-frequently-queried survive
+T3 tier LRU cap=16
+T3 tier LRU cap=32
+T3 tier LRU cap=64
+T3 tier LRU cap=128
+T3 tier LRU cap=256
+T3 tier LRU cap=512
+T3 tier LRU cap=1024
+T3 tier LRU cap=4096
+T3 tier LRU cap=16384
+T3 tier LRU cap=65536
+T3 tier LRU cap=262144
+T3 tier LRU cap=1000000
+T4 tier stress cap=16
+  TIER cap=16      hit_rate=0.9067 (hits=163596/lookups=180428) hot_alive=4/4 evict=36442
+T4 tier stress cap=32
+  TIER cap=32      hit_rate=0.9054 (hits=163150/lookups=180197) hot_alive=8/8 evict=36924
+T4 tier stress cap=64
+  TIER cap=64      hit_rate=0.9048 (hits=162908/lookups=180042) hot_alive=16/16 evict=37238
+T4 tier stress cap=128
+  TIER cap=128     hit_rate=0.9052 (hits=163249/lookups=180344) hot_alive=32/32 evict=37041
+T4 tier stress cap=256
+  TIER cap=256     hit_rate=0.9060 (hits=163757/lookups=180743) hot_alive=64/64 evict=36821
+T4 tier stress cap=512
+  TIER cap=512     hit_rate=0.9063 (hits=163659/lookups=180571) hot_alive=64/64 evict=36919
+T4 tier stress cap=1024
+  TIER cap=1024    hit_rate=0.9055 (hits=163328/lookups=180376) hot_alive=64/64 evict=37250
+T4 tier stress cap=4096
+  TIER cap=4096    hit_rate=0.9106 (hits=164599/lookups=180754) hot_alive=64/64 evict=35979
+T4 tier stress cap=16384
+  TIER cap=16384   hit_rate=0.9216 (hits=166181/lookups=180317) hot_alive=64/64 evict=34397
+T4 tier stress cap=65536
+  TIER cap=65536   hit_rate=0.9656 (hits=174463/lookups=180672) hot_alive=64/64 evict=26115
+T4 tier stress cap=262144
+  TIER cap=262144  hit_rate=0.9917 (hits=179085/lookups=180591) hot_alive=64/64 evict=21493
+T4 tier stress cap=1000000
+  TIER cap=1000000 hit_rate=0.9979 (hits=180232/lookups=180604) hot_alive=64/64 evict=20346
+T5 consecutive 200000 adds
+  STREAM200K-A cap=1000000 all_present=200000/200000
+  STREAM200K-B cap=4096 last_window_present=4096/4096
+
+DCACHE_LRU_TEST_OK: all acceptance criteria 1-4,7,8 verified

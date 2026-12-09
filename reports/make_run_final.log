@@ -1,0 +1,153 @@
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_badblock.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_badblock
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_blkchk.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_blkchk
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_consread.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_consread
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_cowpage.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_cowpage
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_deadlock.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_deadlock
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_filelock.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_filelock
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_idxmerge.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_idxmerge
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_locktimeout.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_locktimeout
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_memcompact.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_memcompact
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_pagereclaim.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_pagereclaim
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_replicasync.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_replicasync
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_segpick.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_segpick
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_snapchain.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_snapchain
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_stripe.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_stripe
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_trim.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_trim
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_txnconflict.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_txnconflict
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_walflush.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_walflush
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_writeamp.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_writeamp
+cc -D_POSIX_C_SOURCE=200809L -std=c11 -Wall -Wextra -Iinclude -g -MMD -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_xattr.c build/asan/badblock.o build/asan/blkchk.o build/asan/consread.o build/asan/cowpage.o build/asan/dcache.o build/asan/deadlock.o build/asan/dpath.o build/asan/filelock.o build/asan/idxmerge.o build/asan/locktimeout.o build/asan/memcompact.o build/asan/pagereclaim.o build/asan/replicasync.o build/asan/segpick.o build/asan/snapchain.o build/asan/stripe.o build/asan/trim.o build/asan/txnconflict.o build/asan/walflush.o build/asan/writeamp.o build/asan/xattr.o -fsanitize=address,undefined -fno-omit-frame-pointer -lpthread -o build/asan/test_xattr
+== build/asan/test_badblock
+badblock: remap1=1 phys=3
+badblock: remap2=1 phys=5 (spare only 1)
+exit=0
+== build/asan/test_blkchk
+blkchk: verify=0 (expect 1)
+exit=0
+== build/asan/test_consread
+consread: at ver1 val=100 (expect 100)
+exit=0
+== build/asan/test_cowpage
+cowpage: a=200 b=100 (b must stay 100)
+exit=0
+== build/asan/test_dcache
+dcache: lookup f0=0 (expect 0, evicted)
+dcache: lookup f19=1 ino=19 (expect 1,19)
+test_dcache OK
+exit=0
+== build/asan/test_dcache_lru
+T1 exact LRU victim order (cap=4)
+T2 bug-report regression: oldest-but-frequently-queried survive
+T3 tier LRU cap=16
+T3 tier LRU cap=32
+T3 tier LRU cap=64
+T3 tier LRU cap=128
+T3 tier LRU cap=256
+T3 tier LRU cap=512
+T3 tier LRU cap=1024
+T3 tier LRU cap=4096
+T3 tier LRU cap=16384
+T3 tier LRU cap=65536
+T3 tier LRU cap=262144
+T3 tier LRU cap=1000000
+T4 tier stress cap=16
+  TIER cap=16      hit_rate=0.9067 (hits=163596/lookups=180428) hot_alive=4/4 evict=36442
+T4 tier stress cap=32
+  TIER cap=32      hit_rate=0.9054 (hits=163150/lookups=180197) hot_alive=8/8 evict=36924
+T4 tier stress cap=64
+  TIER cap=64      hit_rate=0.9048 (hits=162908/lookups=180042) hot_alive=16/16 evict=37238
+T4 tier stress cap=128
+  TIER cap=128     hit_rate=0.9052 (hits=163249/lookups=180344) hot_alive=32/32 evict=37041
+T4 tier stress cap=256
+  TIER cap=256     hit_rate=0.9060 (hits=163757/lookups=180743) hot_alive=64/64 evict=36821
+T4 tier stress cap=512
+  TIER cap=512     hit_rate=0.9063 (hits=163659/lookups=180571) hot_alive=64/64 evict=36919
+T4 tier stress cap=1024
+  TIER cap=1024    hit_rate=0.9055 (hits=163328/lookups=180376) hot_alive=64/64 evict=37250
+T4 tier stress cap=4096
+  TIER cap=4096    hit_rate=0.9106 (hits=164599/lookups=180754) hot_alive=64/64 evict=35979
+T4 tier stress cap=16384
+  TIER cap=16384   hit_rate=0.9216 (hits=166181/lookups=180317) hot_alive=64/64 evict=34397
+T4 tier stress cap=65536
+  TIER cap=65536   hit_rate=0.9656 (hits=174463/lookups=180672) hot_alive=64/64 evict=26115
+T4 tier stress cap=262144
+  TIER cap=262144  hit_rate=0.9917 (hits=179085/lookups=180591) hot_alive=64/64 evict=21493
+T4 tier stress cap=1000000
+  TIER cap=1000000 hit_rate=0.9979 (hits=180232/lookups=180604) hot_alive=64/64 evict=20346
+T5 consecutive 200000 adds
+  STREAM200K-A cap=1000000 all_present=200000/200000
+  STREAM200K-B cap=4096 last_window_present=4096/4096
+
+DCACHE_LRU_TEST_OK: all acceptance criteria 1-4,7,8 verified
+exit=0
+== build/asan/test_deadlock
+deadlock: 3-cycle detected=0 (expect 1)
+exit=0
+== build/asan/test_dpath
+dpath: seeded paths=2589
+dpath: resolve /srv/f/f000123.html -> r=0 ino=135
+dpath: cache lookups=8 hits=3 size=3
+dpath: cap16 sweep miss=370 hit=0 evict=354 size=16
+test_dpath OK
+exit=0
+== build/asan/test_filelock
+filelock: lock1=1
+filelock: lock2 overlapping write=1 (expect 0)
+filelock: conflict=1
+exit=0
+== build/asan/test_idxmerge
+idxmerge: n=3 off1=10 (expect 99 from gen 2)
+exit=0
+== build/asan/test_locktimeout
+locktimeout: at 50 expired=1 (expect 1)
+locktimeout: at 100 expired=0 (expect 0)
+exit=0
+== build/asan/test_memcompact
+memcompact: alloc 20 = -1 (expect success after compaction)
+exit=0
+== build/asan/test_pagereclaim
+pagereclaim: ref=3 reclaimed=1 used=0 (expect 0)
+exit=0
+== build/asan/test_replicasync
+replicasync: pos=50 after sync 100 then 50 (expect 100)
+exit=0
+== build/asan/test_segpick
+segpick: picked=1 (expect 0, coldest)
+exit=0
+== build/asan/test_snapchain
+snapchain: at1=1 val=0 (expect 10)
+snapchain: at2=1 val=10 (expect 20)
+exit=0
+== build/asan/test_stripe
+stripe: blk=17 n=4 -> 1
+stripe: blk=17 n=1 -> 0
+exit=0
+== build/asan/test_trim
+trim: freed=8 segments=8 (expect 1 segment)
+exit=0
+== build/asan/test_txnconflict
+txnconflict: same txn same key conflict=1 (expect 0)
+exit=0
+== build/asan/test_walflush
+walflush: flushed=100 (expect <= 100, gap 11..99 never flushed)
+exit=0
+== build/asan/test_writeamp
+src/writeamp.c:10:20: runtime error: division by zero
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==966372==ERROR: AddressSanitizer: FPE on unknown address 0x5b9393bdef26 (pc 0x5b9393bdef26 bp 0x7ffcd03ec6c0 sp 0x7ffcd03ec6a0 T0)
+    #0 0x5b9393bdef26 in wa_amp src/writeamp.c:10
+    #1 0x5b9393bcd6ca in main tests/test_writeamp.c:9
+    #2 0x73779b62a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #3 0x73779b62a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 8cebda42d140fc2b09639f8b13a5d5f2e617ef09)
+    #4 0x5b9393bcd524 in _start (/home/ys/feedback/uidreczz28jTGjGm2AF/build/asan/test_writeamp+0x1d524) (BuildId: 39c930aacfc3766ba61f3a7260550049d446cad7)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: FPE src/writeamp.c:10 in wa_amp
+==966372==ABORTING
+exit=1
+== build/asan/test_xattr
+xattr: abc=1
+xattr: 16-char name get=0 (expect 1)
+exit=0
+MAKE_RUN_DONE

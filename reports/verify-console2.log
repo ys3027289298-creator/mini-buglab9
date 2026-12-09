@@ -1,0 +1,45 @@
+
+=== 1/5 C 正确性（ASan/UBSan，判据 1/2/4/7/8） ===
+$ make -C /home/ys/feedback/uidreczz28jTGjGm2AF build/asan/test_dcache_lru build/asan/test_dcache build/asan/test_dpath  (log: reports/verify-make-tests.log)
+$ /home/ys/feedback/uidreczz28jTGjGm2AF/build/asan/test_dcache_lru  (log: reports/verify-test_dcache_lru.log)
+[PASS] C1 精确 LRU/缺陷回归/十二档/20万流 C 测试 test_dcache_lru — rc=0, marker=found
+$ /home/ys/feedback/uidreczz28jTGjGm2AF/build/asan/test_dcache  (log: reports/verify-test_dcache.log)
+[PASS] C2 原始冒烟用例 C 测试 test_dcache — rc=0, marker=found
+$ /home/ys/feedback/uidreczz28jTGjGm2AF/build/asan/test_dpath  (log: reports/verify-test_dpath.log)
+[PASS] C3 服务端路径解析层 C 测试 test_dpath — rc=0, marker=found
+[PASS] C7 容量 16..1,000,000 十二档压测命中率全部 >= 0.85 — 16:0.907 / 32:0.905 / 64:0.905 / 128:0.905 / 256:0.906 / 512:0.906 / 1024:0.905 / 4096:0.911 / 16384:0.922 / 65536:0.966 / 262144:0.992 / 1000000:0.998
+
+=== 2/5 O3 性能与规模基准（判据 3/5/6/8） ===
+$ make -C /home/ys/feedback/uidreczz28jTGjGm2AF lib build/bench_dcache  (log: reports/verify-make-bench.log)
+[bench] pin core=1
+$ taskset -c 1 /home/ys/feedback/uidreczz28jTGjGm2AF/build/bench_dcache --rounds 9 --ops 3000000 --tier-ops 100000  (log: reports/bench.log)
+[PASS] P5 查询单次 <= 25 ns（cap=16，9 轮 300 万次中位） — long_median=10.68ns batch_min=7.01ns
+[PASS] P6 加入单次 <= 20 ns（cap=16，含满表 LRU 淘汰路径） — add_evict median=9.56ns batch_min=7.36ns；add_existing median=8.99ns
+[PASS] P3 基准各容量档命中率 >= 0.85 — 16:0.907 / 32:0.906 / 64:0.904 / 128:0.906 / 256:0.907 / 512:0.907 / 1024:0.907 / 4096:0.915 / 16384:0.938 / 65536:0.983 / 262144:0.996 / 1000000:0.999
+[PASS] P8b 连续 20 万加入规模基准已运行（cap=1M 不淘汰 / cap=4096 稳态淘汰） — cap1M 198.3ns/add(含缺页)；cap4096 52.0ns/add
+
+=== 3/5 原始缺陷版基线对照（信息项） ===
+$ bash /home/ys/feedback/uidreczz28jTGjGm2AF/scripts/baseline_compare.sh  (log: reports/baseline.log)
+[PASS] B0 基线复现原始缺陷：满后固定覆盖最后一格导致新键丢失 — 原始版 f16..f19 可见 1/4；20 万流后最后 16 条仅剩 1/16；cap16 同负载命中率 0.9844（修复版同档 0.907）
+
+=== 4/5 服务端 / 数据库 / API / 前端端到端 ===
+[PASS] E1 服务启动并通过 /api/health — port=48675 backend=sqlite rows=2048 tree_paths=2589
+[PASS] E2 前端看板由服务端提供且包含命中次数表格 — html_bytes=20283
+[PASS] E3 统计接口返回容量/条数/命中率/淘汰 — cap=2048 size=2048 hit_rate=0.8613 evict=2427
+[PASS] E4 GET /api/dcache/entries 按接口返回每条命中次数 — rows=500 max_hits=249
+[PASS] E5 API 新加条目立即查得到（判据 4 服务端闭环） — add={'name': '/api/check/1796835042', 'ino': 999001, 'inserted': True} lookup={'name': '/api/check/1796835042', 'hit': True, 'ino': 999001}
+[PASS] E6 目录项缓存用于服务端文件路径解析（dpath） — resolve={'path': '/srv/f/f000007.html', 'result': 'cache_hit', 'rc': 1, 'ino': 19}
+[PASS] E7 服务端 5000 次混合流量区间命中率 >= 0.85 — delta_lookups=4500 delta_hit_rate=0.8833 cumulative=0.8657
+[PASS] E8 缓存表落数据库 dcache_entry（SQLite）且行数与缓存镜像一致 — table=True db_rows=2048 cache_size=2048 flushed=2048
+[PASS] E9 数据库表保存每条命中次数（热路径 >0）且含 API 新键 — f000000.hit_count=251; uniq_row=(999001, 1)
+[PASS] E10 GET /api/dcache/db/rows 可读取数据库目录缓存表 — db_rows_api=1000
+[PASS] E11 服务收到 SIGTERM 后优雅退出并执行最终落库 — exit=0（-15=SIGTERM 正常终止）
+[PASS] E11b 服务日志包含最终落库记录 — [server] final flush: 2048 rows
+[verify] 重启服务验证数据库暖启动恢复 ...
+[PASS] E12 重启后从 dcache_entry 暖启动恢复条目与历史命中次数 — warm-restored=2048 行；API 返回 500 条；f000000.hits=251
+[PASS] E13 第二次服务实例优雅退出 — exit=0
+
+报告已写入 reports/verify-report.md（23/23 通过）
+
+耗时 12s；总体：PASS
+VERIFY_EXIT=0

@@ -1,0 +1,3 @@
+BASELINE_SCENARIO hot_f0_f3_alive=4/4 middle_f8_f14_alive=7/7 f15_alive=0 untouched_f4_f7_alive=4/4 new_f16_f19_visible=1/4
+BASELINE_STRESS cap=16 ops=200000 lookups=180391 hits=177582 hit_rate=0.9844
+BASELINE_STREAM200K cap=16 last16_present=1/16 first_key_i0_present=1

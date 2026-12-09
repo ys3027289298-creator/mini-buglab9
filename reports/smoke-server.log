@@ -1,0 +1,11 @@
+[server] database backend=sqlite path=reports/smoke.db
+[server] warm-restored 0 rows from dcache_entry
+[server] warmup traffic: ops=20000 delta_hit_rate=0.8613 size=2048 evictions=2427
+[server] dcache dashboard on http://127.0.0.1:18099/ (cap=2048, tree_paths=2589)
+[http] 127.0.0.1 "GET /api/health HTTP/1.1" 200 -
+[http] 127.0.0.1 "GET /api/dcache/stats HTTP/1.1" 200 -
+[http] 127.0.0.1 "GET /api/dcache/entries?limit=3 HTTP/1.1" 200 -
+[http] 127.0.0.1 "POST /api/dcache/resolve HTTP/1.1" 200 -
+[http] 127.0.0.1 "GET / HTTP/1.1" 200 -
+[server] signal 15, shutting down ...
+[server] final flush: 2048 rows
