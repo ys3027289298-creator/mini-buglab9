@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>空间回收 · 碎片监控</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>空间回收碎片监控</h1>
+      <p class="subtitle">连续空闲块按“段（run）”合并统计 · 服务端写入路径实时数据</p>
+    </div>
+    <div class="top-actions">
+      <span id="healthBadge" class="badge badge-muted">● 连接中…</span>
+      <button id="refreshBtn" class="btn btn-ghost" type="button">刷新</button>
+      <span id="updatedAt" class="muted updated"></span>
+    </div>
+  </header>
+
+  <section class="tiles" aria-label="容量与碎片指标">
+    <article class="tile">
+      <div class="tile-label">总块数</div>
+      <div class="tile-value" id="statBlocks">–</div>
+      <div class="tile-sub" id="statBlockBytes">每块 4 KiB</div>
+    </article>
+    <article class="tile">
+      <div class="tile-label">空闲块</div>
+      <div class="tile-value" id="statFree">–</div>
+      <div class="tile-sub" id="statUsed">已占用 –</div>
+    </article>
+    <article class="tile">
+      <div class="tile-label">连续空闲段 <span class="tag">合并口径</span></div>
+      <div class="tile-value" id="statSegments">–</div>
+      <div class="tile-sub">连续的块只算一段，分散的块按段数算</div>
+    </article>
+    <article class="tile tile-hero" id="fragTile">
+      <div class="tile-label">碎片率 <span class="metric-hint">段数 ÷ 总块数</span></div>
+      <div class="hero-row">
+        <div class="hero-value" id="statFragPct">–</div>
+        <div class="severity" id="severityBadge">
+          <span class="sev-dot" id="sevDot"></span><span id="severityText">–</span>
+        </div>
+      </div>
+      <div class="meter" role="meter" aria-label="碎片率" aria-valuemin="0"
+           aria-valuemax="100" aria-valuenow="0" id="fragMeter">
+        <div class="meter-fill" id="fragMeterFill"></div>
+      </div>
+      <div class="tile-sub" id="statRunDensity">段/空闲块 –</div>
+    </article>
+  </section>
+
+  <section class="grid-two">
+    <article class="card">
+      <div class="card-head">
+        <h2>块分布图（按地址）</h2>
+        <div class="legend" aria-hidden="true">
+          <span class="legend-key"><i class="sw sw-free"></i>空闲连续段</span>
+          <span class="legend-key"><i class="sw sw-used"></i>已占用</span>
+        </div>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <canvas id="blockMap" aria-label="块地址分布图：蓝色为空闲连续段，灰色为已占用"></canvas>
+        <div id="mapTooltip" class="map-tooltip" hidden></div>
+      </div>
+      <div class="map-meta muted" id="mapMeta">等待数据…</div>
+    </article>
+
+    <article class="card">
+      <div class="card-head"><h2>题面场景复现</h2></div>
+      <p class="card-note">八块连在一起本应算一段；旧实现逐块计数，把八连块报成八段，
+        上层据此把碎片程度判重。点击按钮经接口在服务端运行，并写入回收表与对象存储。</p>
+      <div class="scenario-btns">
+        <button class="btn btn-primary" id="btnTrim8" type="button">复现：8 连块 vs 8 分散块</button>
+        <button class="btn btn-primary" id="btnStory" type="button">复现：九成误报 vs 一成实际</button>
+      </div>
+      <div class="scenario-panels">
+        <div id="trim8Result" class="scenario-result" aria-live="polite">
+          <div class="placeholder muted">“8 连块 / 8 分散块”对比尚未运行。</div>
+        </div>
+        <div id="storyResult" class="scenario-result" aria-live="polite">
+          <div class="placeholder muted">“九成误报 / 一成实际”压测格局尚未运行。</div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="card card-block write-card">
+    <div class="card-head"><h2>写入路径演练</h2></div>
+    <div class="write-layout">
+      <form id="writeForm" class="write-form">
+        <input id="objKey" name="key" value="demo-object-001"
+               placeholder="对象 key（扁平，不含 /）" required>
+        <textarea id="objData" rows="3" placeholder="对象内容（UTF-8 文本）">hello frag-reclaim write path</textarea>
+        <button class="btn btn-primary" type="submit">写入（分配连续块）</button>
+        <div id="formMsg" class="form-msg" role="status"></div>
+      </form>
+      <div class="write-objects">
+        <div class="obj-list-head muted">当前对象（删除即触发回收）</div>
+        <div class="obj-list" id="objectList"><span class="muted">加载中…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-block card-table">
+    <div class="card-head">
+      <h2>回收记录 · 数据库回收表</h2>
+      <button class="btn btn-ghost btn-sm" id="refreshRecords" type="button">刷新</button>
+    </div>
+    <div class="table-wrap">
+      <table class="rec-table">
+        <thead>
+          <tr>
+            <th>时间 (UTC)</th>
+            <th>来源</th>
+            <th>对象 / 区间</th>
+            <th class="num">新释放块</th>
+            <th class="num">段 前→后</th>
+            <th class="num">碎片率</th>
+            <th>回收结果对象</th>
+          </tr>
+        </thead>
+        <tbody id="recordsBody">
+          <tr><td colspan="7" class="muted">加载中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="footer muted">
+    段统计由 C 核心增量维护（O(1) 快照，-O2 实测单次约 2 ns，门限 50 ns）·
+    回收记录落 SQLite <code>reclaim_records</code> 表 ·
+    回收结果清单写对象存储桶 <code>reclaim-results/</code>
+  </footer>
+</div>
+<script src="/app.js" defer></script>
+</body>
+</html>
