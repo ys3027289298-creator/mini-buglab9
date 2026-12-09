@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写放大监控 · Write Amplification</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --series: #2a78d6;
+    --series-soft: rgba(42, 120, 214, 0.12);
+    --good: #0ca30c;
+    --warn: #b97a00;
+    --critical: #d03b3b;
+    --good-text: #006300;
+    --shadow: 0 1px 2px rgba(11,11,11,.05), 0 4px 16px rgba(11,11,11,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --series: #3987e5;
+      --series-soft: rgba(57, 135, 229, 0.18);
+      --good: #0ca30c;
+      --warn: #fab219;
+      --critical: #e66767;
+      --good-text: #0ca30c;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC",
+                 "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
+  header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .2px; }
+  .sub { color: var(--ink-2); margin: 0; font-size: 13px; }
+  .health { display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 6px 14px; font-size: 12.5px; color: var(--ink-2);
+    box-shadow: var(--shadow); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  .dot.ok { background: var(--good); }
+  .dot.bad { background: var(--critical); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .kpi .label { color: var(--ink-2); font-size: 12.5px; margin: 0 0 6px; }
+  .kpi .value { font-size: 30px; font-weight: 650; letter-spacing: -.4px;
+    font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kpi .unit { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+  .kpi .foot { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .kpi.ratio .value { color: var(--series); }
+
+  .panel { margin-top: 16px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .panel-head h2 { font-size: 15.5px; margin: 0; }
+  .panel-head .hint { color: var(--muted); font-size: 12.5px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-radius: 8px; padding: 8px 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink); transition: transform .05s ease, background .15s;
+  }
+  button:hover { background: var(--series-soft); border-color: var(--series); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: wait; }
+  button.primary { background: var(--series); border-color: var(--series); color: #fff; }
+  button.primary:hover { filter: brightness(1.06); background: var(--series); }
+  .status-line { min-height: 20px; font-size: 12.5px; color: var(--ink-2); margin: 8px 2px 0; }
+  .status-line.err { color: var(--critical); }
+
+  .chart-box { position: relative; }
+  svg.chart { width: 100%; height: auto; display: block; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .axis-line { stroke: var(--axis); stroke-width: 1; }
+  .tick-label { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .axis-title { fill: var(--ink-2); font-size: 12px; }
+  .bar { fill: var(--series); }
+  .bar-hit { fill: transparent; cursor: pointer; }
+  .bar-label { fill: var(--ink-2); font-size: 11px; font-weight: 600;
+    font-variant-numeric: tabular-nums; }
+  .empty-note { fill: var(--muted); font-size: 13px; }
+  #tooltip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--ink); color: var(--surface); border-radius: 8px;
+    padding: 8px 11px; font-size: 12px; line-height: 1.5; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  }
+  #tooltip .tt-title { font-weight: 700; }
+  #tooltip .tt-num { font-variant-numeric: tabular-nums; opacity: .92; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table-scroll { overflow-x: auto; }
+  th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--grid);
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; background: var(--surface);
+    position: sticky; top: 0; }
+  tbody tr:hover { background: var(--series-soft); }
+  td .bid { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--ink-2); }
+  a.rawlink { color: var(--series); text-decoration: none; font-weight: 600; }
+  a.rawlink:hover { text-decoration: underline; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px;
+    padding: 2px 10px; font-size: 12px; font-weight: 650; }
+  .badge .bdot { width: 7px; height: 7px; border-radius: 50%; }
+  .badge.high { color: var(--critical); background: color-mix(in srgb, var(--critical) 12%, transparent); }
+  .badge.high .bdot { background: var(--critical); }
+  .badge.mid { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .badge.mid .bdot { background: var(--warn); }
+  .badge.low { color: var(--good-text); background: color-mix(in srgb, var(--good) 12%, transparent); }
+  .badge.low .bdot { background: var(--good); }
+  .badge.zero { color: var(--ink-2); background: var(--grid); }
+  .badge.zero .bdot { background: var(--muted); }
+  .footnote { color: var(--muted); font-size: 12px; margin: 14px 2px 0; line-height: 1.7; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--grid); border-radius: 4px; padding: 1px 5px; font-size: 11.5px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .kpis { grid-template-columns: 1fr; } .wrap { padding: 18px 12px 40px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>写放大监控</h1>
+      <p class="sub">服务端写入路径统计 · 物理落盘 / 逻辑写入两个原始计数 · 放大比 = 物理 ÷ 逻辑</p>
+    </div>
+    <div class="health"><span id="health-dot" class="dot"></span><span id="health-text">连接中…</span></div>
+  </header>
+
+  <section class="kpis" aria-label="累计指标">
+    <div class="card kpi">
+      <p class="label">累计逻辑写入</p>
+      <div class="value"><span id="kpi-logical">–</span><span class="unit" id="kpi-logical-unit"></span></div>
+      <div class="foot" id="kpi-writes">写入次数 –</div>
+    </div>
+    <div class="card kpi">
+      <p class="label">累计物理落盘</p>
+      <div class="value"><span id="kpi-physical">–</span><span class="unit" id="kpi-physical-unit"></span></div>
+      <div class="foot">按块帧实际写出字节（fstat 同源核对）</div>
+    </div>
+    <div class="card kpi ratio">
+      <p class="label">整体放大比（两数算出）</p>
+      <div class="value" id="kpi-ratio">–</div>
+      <div class="foot" id="kpi-ratio-note">逻辑量为零时显示“无流量”，不做除零</div>
+    </div>
+    <div class="card kpi">
+      <p class="label">统计批次</p>
+      <div class="value" id="kpi-batches">–</div>
+      <div class="foot">每批一行落 SQLite wa_batch_stats</div>
+    </div>
+  </section>
+
+  <section class="card panel">
+    <div class="panel-head">
+      <div>
+        <h2>块大小扫描 · 每批放大比</h2>
+        <span class="hint">512 B → 1 MiB 十二档；柱为该档扫描批的 phys/logical，悬停看两个计数</span>
+      </div>
+      <div class="actions">
+        <button id="btn-sweep" class="primary" type="button">运行块大小扫描</button>
+        <button id="btn-stress" type="button">一万次写入压测</button>
+        <button id="btn-refresh" type="button">刷新</button>
+      </div>
+    </div>
+    <div class="chart-box" id="chart-box">
+      <svg class="chart" id="chart" viewBox="0 0 960 360" role="img"
+           aria-label="块大小从 512 字节到 1 MiB 十二档的写放大比柱状图"></svg>
+      <div id="tooltip"></div>
+    </div>
+    <div class="status-line" id="status-line"></div>
+  </section>
+
+  <section class="card panel">
+    <div class="panel-head">
+      <h2>批次明细（接口 <code>/api/batches</code>）</h2>
+      <span class="hint">原始逐次计数在对象存储 <code>wa-raw-counts</code>，点“原始计数”查看</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>时间</th><th>批次</th><th>块大小</th><th>写入数</th>
+            <th>逻辑量</th><th>物理落盘</th><th>放大比</th><th>原始计数</th>
+          </tr>
+        </thead>
+        <tbody id="batch-tbody">
+          <tr><td colspan="8" style="text-align:center;color:var(--muted)">加载中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="footnote">
+    数据链路：C 核心 <code>src/writeamp.c</code> 在服务端写入路径上按块帧记物理字节 →
+    批次统计写入 SQLite 表 <code>wa_batch_stats</code> → 每批逐条原始计数以 JSON 对象存入对象存储
+    <code>wa-raw-counts/raw/…</code> → 本页经 <code>/api/batches</code> 按批显示。
+    放大比一律由物理量与逻辑量相除得到；逻辑量为 0 时比值记 0 且标记无流量。
+  </p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var GEARS = [512,1024,2048,4096,8192,16384,32768,65536,131072,262144,524288,1048576];
+  var gearLabel = function (b) {
+    if (b >= 1048576) return "1 MiB";
+    if (b >= 1024) return (b / 1024) + "K";
+    return b + "B";
+  };
+  var fmtBytes = function (n) {
+    if (n == null) return "–";
+    if (n === 0) return "0 B";
+    var units = ["B","KiB","MiB","GiB"];
+    var v = n, i = 0;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? String(v) : v.toFixed(2)) + " " + units[i];
+  };
+  var fmtTime = function (s) { return s ? s.replace("T", " ").slice(5, 19) : "–"; };
+  var ratioBadge = function (b) {
+    if (!b.has_traffic || b.logical_bytes === 0)
+      return '<span class="badge zero"><span class="bdot"></span>无逻辑写入</span>';
+    var r = b.amp_ratio, cls, text;
+    if (r >= 2) { cls = "high"; text = r.toFixed(3) + "× 高放大"; }
+    else if (r >= 1.2) { cls = "mid"; text = r.toFixed(3) + "× 偏高"; }
+    else { cls = "low"; text = r.toFixed(3) + "× 接近线性"; }
+    return '<span class="badge ' + cls + '"><span class="bdot"></span>' + text + "</span>";
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var statusLine = $("status-line");
+  function setStatus(msg, isErr) {
+    statusLine.textContent = msg || "";
+    statusLine.className = "status-line" + (isErr ? " err" : "");
+  }
+
+  function api(path, opts) {
+    return fetch(path, opts).then(function (resp) {
+      return resp.json().then(function (j) {
+        if (!resp.ok) throw new Error(j.error || ("HTTP " + resp.status));
+        return j;
+      });
+    });
+  }
+
+  // ---------------- KPI + 表格 ----------------
+  function renderTotals(t) {
+    $("kpi-logical").textContent = fmtBytes(t.logical_bytes).replace(/ [A-Za-z]+$/, "");
+    $("kpi-logical-unit").textContent = (fmtBytes(t.logical_bytes).match(/[A-Za-z]+$/) || [""])[0];
+    $("kpi-physical").textContent = fmtBytes(t.physical_bytes).replace(/ [A-Za-z]+$/, "");
+    $("kpi-physical-unit").textContent = (fmtBytes(t.physical_bytes).match(/[A-Za-z]+$/) || [""])[0];
+    $("kpi-writes").textContent = "写入次数 " + (t.write_count || 0).toLocaleString()
+      + " · 逻辑 " + (t.logical_bytes || 0).toLocaleString() + " B";
+    $("kpi-batches").textContent = String(t.batch_count || 0);
+    if (t.has_traffic && t.logical_bytes > 0) {
+      $("kpi-ratio").textContent = t.amp_ratio.toFixed(3) + "×";
+      $("kpi-ratio-note").textContent =
+        t.physical_bytes.toLocaleString() + " ÷ " + t.logical_bytes.toLocaleString() + " 字节";
+    } else {
+      $("kpi-ratio").textContent = "—";
+      $("kpi-ratio-note").textContent = "逻辑量为零，比值不计算（不除零）";
+    }
+  }
+
+  function renderTable(batches) {
+    var tb = $("batch-tbody");
+    if (!batches.length) {
+      tb.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted)">'
+        + '还没有批次，点击上方“运行块大小扫描”产生第一批数据。</td></tr>';
+      return;
+    }
+    tb.innerHTML = batches.slice(0, 60).map(function (b) {
+      return "<tr>"
+        + "<td>" + fmtTime(b.created_at) + "</td>"
+        + '<td><span class="bid">' + b.batch_id + "</span></td>"
+        + "<td>" + gearLabel(b.block_size) + " <span style='color:var(--muted)'>(" + b.block_size + "B)</span></td>"
+        + "<td>" + b.write_count.toLocaleString() + "</td>"
+        + "<td>" + fmtBytes(b.logical_bytes) + "</td>"
+        + "<td>" + fmtBytes(b.physical_bytes) + "</td>"
+        + "<td>" + ratioBadge(b) + "</td>"
+        + '<td><a class="rawlink" href="/api/raw/' + encodeURIComponent(b.batch_id)
+        + '" target="_blank" rel="noopener">查看对象</a></td>'
+        + "</tr>";
+    }).join("");
+  }
+
+  // ---------------- SVG 柱状图 ----------------
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var chart = $("chart"), tooltip = $("tooltip"), chartBox = $("chart-box");
+  var M = { top: 30, right: 18, bottom: 58, left: 58 };
+  var W = 960, H = 360;
+  var plotW = W - M.left - M.right, plotH = H - M.top - M.bottom;
+  var Y_MAX = 3.3;
+
+  function el(name, attrs, text) {
+    var n = document.createElementNS(SVG_NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function yScale(r) { return M.top + plotH - (Math.min(r, Y_MAX) / Y_MAX) * plotH; }
+  function roundedTopPath(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return "M" + x + "," + (y + h)
+      + " L" + x + "," + (y + r)
+      + " Q" + x + "," + y + " " + (x + r) + "," + y
+      + " L" + (x + w - r) + "," + y
+      + " Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r)
+      + " L" + (x + w) + "," + (y + h) + " Z";
+  }
+
+  function renderChart(points) {
+    window.__lastChartPoints = points;
+    while (chart.firstChild) chart.removeChild(chart.firstChild);
+    // 网格 + y 轴刻度（0..3）
+    [0, 1, 2, 3].forEach(function (v) {
+      var y = yScale(v);
+      chart.appendChild(el("line", { x1: M.left, x2: W - M.right, y1: y, y2: y,
+        class: v === 0 ? "axis-line" : "grid-line" }));
+      chart.appendChild(el("text", { x: M.left - 10, y: y + 4, "text-anchor": "end",
+        class: "tick-label" }, v + "×"));
+    });
+    chart.appendChild(el("text", { x: 16, y: M.top + plotH / 2, class: "axis-title",
+      transform: "rotate(-90 16 " + (M.top + plotH / 2) + ")", "text-anchor": "middle" },
+      "放大比 phys / logical"));
+
+    if (!points.length) {
+      chart.appendChild(el("text", { x: W / 2, y: H / 2, "text-anchor": "middle",
+        class: "empty-note" }, "暂无扫描数据 —— 点击“运行块大小扫描”"));
+      return;
+    }
+    var slot = plotW / points.length;
+    var barW = Math.min(46, slot * 0.62);
+    points.forEach(function (p, i) {
+      var cx = M.left + slot * i + slot / 2;
+      var x = cx - barW / 2;
+      var y = yScale(p.ratio);
+      var h = M.top + plotH - y;
+      var path = el("path", { d: roundedTopPath(x, y, barW, h, 4), class: "bar" });
+      chart.appendChild(path);
+      // 首档与末档直接标注，其余靠悬停与表格
+      if (i === 0 || i === points.length - 1) {
+        chart.appendChild(el("text", { x: cx, y: y - 7, "text-anchor": "middle",
+          class: "bar-label" }, p.ratio.toFixed(3) + "×"));
+      }
+      chart.appendChild(el("text", { x: cx, y: H - M.bottom + 18, "text-anchor": "middle",
+        class: "tick-label" }, gearLabel(p.block_size)));
+      var hit = el("rect", { x: M.left + slot * i, y: M.top, width: slot, height: plotH,
+        class: "bar-hit" });
+      (function (p) {
+        hit.addEventListener("mouseenter", function () {
+          tooltip.style.display = "block";
+          tooltip.innerHTML = '<div class="tt-title">块大小 ' + gearLabel(p.block_size)
+            + "（" + p.block_size + " B）</div>"
+            + '<div class="tt-num">放大比 <b>' + p.ratio.toFixed(4) + "×</b></div>"
+            + '<div class="tt-num">逻辑 ' + p.logical_bytes.toLocaleString()
+            + " B · 物理 " + p.physical_bytes.toLocaleString() + " B</div>"
+            + '<div class="tt-num">批次 ' + p.batch_id + "</div>";
+        });
+        hit.addEventListener("mousemove", function (ev) {
+          var box = chartBox.getBoundingClientRect();
+          var tx = ev.clientX - box.left + 14, ty = ev.clientY - box.top + 14;
+          if (tx + 250 > box.width) tx = ev.clientX - box.left - 240;
+          tooltip.style.left = tx + "px";
+          tooltip.style.top = ty + "px";
+        });
+        hit.addEventListener("mouseleave", function () { tooltip.style.display = "none"; });
+      })(p);
+      chart.appendChild(hit);
+    });
+    chart.appendChild(el("text", { x: M.left + plotW / 2, y: H - 8, "text-anchor": "middle",
+      class: "axis-title" }, "块大小（512 B → 1 MiB，十二档）"));
+  }
+
+  // 从批次列表里找最新一组 block-sweep；找不到就用最近 12 个不同齿轮批。
+  function pickChartPoints(batches) {
+    var groups = {};
+    batches.forEach(function (b) {
+      var note = b.note || "";
+      if (note.indexOf("block-sweep:") === 0) {
+        var id = note.split(":")[1];
+        (groups[id] = groups[id] || []).push(b);
+      }
+    });
+    var ids = Object.keys(groups).sort();
+    if (ids.length) {
+      var g = groups[ids[ids.length - 1]].slice()
+        .sort(function (a, b) { return a.block_size - b.block_size; });
+      if (g.length >= 2) return g.map(toPoint);
+    }
+    var byGear = {};
+    batches.forEach(function (b) {
+      if (GEARS.indexOf(b.block_size) >= 0 && !(b.block_size in byGear))
+        byGear[b.block_size] = b; // 列表是新->旧，先到的是最新
+    });
+    return GEARS.filter(function (g) { return byGear[g]; }).map(function (g) {
+      return toPoint(byGear[g]);
+    });
+  }
+  function toPoint(b) {
+    return { block_size: b.block_size, ratio: b.has_traffic ? b.amp_ratio : 0,
+      logical_bytes: b.logical_bytes, physical_bytes: b.physical_bytes, batch_id: b.batch_id };
+  }
+
+  // ---------------- 数据加载与动作 ----------------
+  function refresh() {
+    return api("/api/batches?limit=500").then(function (data) {
+      renderTotals(data.totals);
+      renderTable(data.batches);
+      renderChart(pickChartPoints(data.batches));
+      return data;
+    });
+  }
+
+  function setBusy(btn, busy, text) {
+    btn.disabled = busy;
+    if (text) btn.textContent = text;
+  }
+
+  $("btn-refresh").addEventListener("click", function () {
+    setStatus("刷新中…");
+    refresh().then(function () { setStatus("已刷新 " + new Date().toLocaleTimeString()); })
+      .catch(function (e) { setStatus("刷新失败：" + e.message, true); });
+  });
+
+  $("btn-sweep").addEventListener("click", function () {
+    var btn = this;
+    setBusy(btn, true, "扫描中…");
+    setStatus("正在按 512B→1MiB 十二档逐档真实落盘（每档 16 批写）…");
+    api("/api/sweep", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ writes_per_gear: 16 })
+    }).then(function (r) {
+      window.__lastSweep = r;
+      renderChart(r.batches.map(toPoint));
+      return refresh();
+    }).then(function () {
+      var r = window.__lastSweep || { ratios: [], monotonic_decreasing: false };
+      setStatus("块扫描完成：十二档放大比严格递减 = "
+        + (r.monotonic_decreasing ? "是" : "否")
+        + "；512B=" + (r.ratios[0] || 0).toFixed(3) + "×，1MiB="
+        + (r.ratios[r.ratios.length - 1] || 0).toFixed(3) + "×");
+    }).catch(function (e) {
+      setStatus("块扫描失败：" + e.message, true);
+    }).finally(function () { setBusy(btn, false, "运行块大小扫描"); });
+  });
+
+  $("btn-stress").addEventListener("click", function () {
+    var btn = this;
+    setBusy(btn, true, "压测中…");
+    setStatus("正在执行 10000 次 512B 写入并真实落盘（约 15 MiB）…");
+    api("/api/stress", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ block_size: 512, write_len: 512, write_count: 10000 })
+    }).then(function (b) {
+      return refresh().then(function () { return b; });
+    }).then(function (b) {
+      setStatus("万次压测完成：批次 " + b.batch_id
+        + "，逻辑 " + fmtBytes(b.logical_bytes) + "，物理 " + fmtBytes(b.physical_bytes)
+        + "，盘上增量 " + fmtBytes(b.disk_appended_bytes)
+        + "，放大比 " + b.amp_ratio.toFixed(3) + "×");
+    }).catch(function (e) {
+      setStatus("压测失败：" + e.message, true);
+    }).finally(function () { setBusy(btn, false, "一万次写入压测"); });
+  });
+
+  api("/api/health").then(function (h) {
+    $("health-dot").className = "dot ok";
+    $("health-text").textContent = "服务正常 · " + h.node;
+  }).catch(function () {
+    $("health-dot").className = "dot bad";
+    $("health-text").textContent = "服务不可达";
+  });
+
+  refresh().then(function () {
+    setStatus("数据已加载；可运行扫描或压测。");
+  }).catch(function (e) {
+    $("health-dot").className = "dot bad";
+    $("health-text").textContent = "服务不可达";
+    setStatus("加载失败：" + e.message + "（请先启动 python3 server/wa_server.py）", true);
+  });
+
+  setInterval(function () { refresh().catch(function () {}); }, 10000);
+})();
+</script>
+</body>
+</html>
