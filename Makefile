@@ -29,9 +29,13 @@ build/$(MODE)/test_%: tests/test_%.c $(OBJS) | build/$(MODE)
 run: all
 	@for t in $(TESTS); do echo "== $$t"; ./$$t; echo "exit=$$?"; done
 
+# 页回收八条验收标准：跨容量档位/引用档位、一万次一致性与 200ns 性能门
+accept-pgr:
+	@bash tests/run_pagereclaim_accept.sh
+
 clean:
 	rm -rf build
 
 -include $(wildcard build/*/*.d)
 
-.PHONY: all run clean
+.PHONY: all run clean accept-pgr
