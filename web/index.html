@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一致性读 · 版本查看台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">CR</span>
+      <div>
+        <h1>一致性读 · 按版本查看</h1>
+        <p class="sub">服务端读路径走版本索引；版本记录在数据库版本表，版本文件在对象存储</p>
+      </div>
+    </div>
+    <span id="health" class="health unknown">检测中…</span>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>① 写入一个版本</h2>
+      <label>键 key
+        <input id="put-key" type="number" value="1" min="-2147483648" max="2147483647">
+      </label>
+      <label>版本 version
+        <input id="put-ver" type="number" value="1" min="0" max="4294967295">
+      </label>
+      <label>值 value（该版本当时写入的数）
+        <input id="put-val" type="number" value="100">
+      </label>
+      <button id="put-btn" class="primary">写入版本</button>
+      <pre id="put-out" class="out"></pre>
+    </section>
+
+    <section class="card">
+      <h2>② 按版本读取（一致性读）</h2>
+      <label>键 key
+        <input id="get-key" type="number" value="1">
+      </label>
+      <label>版本 version（旧版本也必须读到当时的值）
+        <input id="get-ver" type="number" value="1" min="0">
+      </label>
+      <button id="get-btn" class="primary">按版本读</button>
+      <div id="get-result" class="result placeholder">尚未读取</div>
+      <pre id="get-out" class="out"></pre>
+    </section>
+
+    <section class="card wide">
+      <h2>③ 版本历史（接口列出全部版本，按版本号升序）</h2>
+      <div class="row">
+        <label class="inline">键 key
+          <input id="list-key" type="number" value="1">
+        </label>
+        <button id="list-btn">刷新历史</button>
+        <button id="seed-btn" class="ghost">写入示例三版本 (100/200/300)</button>
+      </div>
+      <table class="history">
+        <thead>
+          <tr><th>版本 ver</th><th>当时的值 val</th><th>操作</th></tr>
+        </thead>
+        <tbody id="history-body">
+          <tr><td colspan="3" class="muted">点击“刷新历史”加载</td></tr>
+        </tbody>
+      </table>
+      <p class="hint">复现要点：同一键依次写 v1=100、v2=200、v3=300 后，按 v1 读必须仍是 100；读不存在的版本返回 404。</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>mini-buglab9 / consread</span>
+    <span>API: <code>GET /api/keys/&lt;key&gt;/versions/&lt;ver&gt;</code></span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
